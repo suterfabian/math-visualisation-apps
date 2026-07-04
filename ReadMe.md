@@ -1,14 +1,10 @@
-# Blob Isosurface Mesh
+# Mathematical Surfaces & Geometry Explorer
 
-An interactive WebGL demonstration of the famous **Blob Isosurface** described by Paul Bourke.
+A collection of interactive mathematical visualisations written in **HTML**, **JavaScript** and **p5.js**.
 
-The application visualizes the implicit surface
+The goal of this project is to explore fascinating mathematical objects, parametric surfaces and implicit equations in an intuitive way. Every example can be manipulated in real time using sliders and interactive controls, making it easy to discover how mathematical parameters influence the resulting geometry.
 
-\[
-x^2 + y^2 + z^2 + \sin(4x) + \sin(4y) + \sin(4z) - 1 = 0
-\]
-
-using a marching-cubes based mesh and renders it in real time with **p5.js**.
+The applications are completely self-contained and run directly in any modern web browser.
 
 ## Screenshot
 
@@ -16,38 +12,63 @@ using a marching-cubes based mesh and renders it in real time with **p5.js**.
     <img src="blob-isosurface-mesh.png" width="700" alt="Blob Isosurface Mesh">
 </p>
 
-## Features
+---
 
-- Interactive 3D visualization
-- Real-time parameter changes
-- Smooth mesh generation
-- Optional wireframe overlay
-- Multiple color palettes
-- Automatic rotation
-- Mouse orbit controls
-- Modern dark user interface
+# Included Applications
 
-## Controls
+The repository currently contains interactive demonstrations of:
 
-- **Left Mouse Button** — Rotate the model
-- **Mouse Wheel** — Zoom
-- **Sliders** — Modify the mathematical parameters
-- **Checkboxes** — Toggle rendering options
-- **Color Palette** — Change the appearance
+- Blob Isosurface
+- Tranguloid Trefoil
+- Twisted Fano Surface
+- Truchet Tubes (2D)
+- Truchet Tubes (3D)
+- Parametric Surface Explorer
+- Custom Mathematical Experiments
 
-## Technology
-
-- HTML5
-- CSS3
-- JavaScript
-- p5.js (WebGL)
+More mathematical surfaces and visualisations will be added over time.
 
 ---
 
-**Thanks Paul Bourke**
-https://paulbourke.net/
+# Features
 
-**Thanks P5.js**
-https://p5js.org/
+- Interactive parameter sliders
+- Real-time rendering
+- Mouse orbit controls
+- Optional wireframe rendering
+- Multiple colour palettes
+- Modern dark user interface
+- Pure HTML, CSS and JavaScript
+- Built with **p5.js**
 
-**Thanks ChatGPT**
+---
+
+# Requirements
+
+No installation required.
+
+Simply open one of the HTML files in your browser.
+
+---
+
+# Inspiration
+
+Many of the mathematical models implemented in this repository are inspired by the outstanding collection of geometry, mathematics and computer graphics articles by **Paul Bourke**.
+
+---
+
+# Acknowledgements
+
+A heartfelt thank you to the people and projects that made this collection possible.
+
+
+- Thank you **Paul Bourke**
+- Thank you **ChatGPT**
+
+## Links
+
+- Paul Bourke  
+  https://paulbourke.net/
+
+- p5.js  
+  https://p5js.org/
