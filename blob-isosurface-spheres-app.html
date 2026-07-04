@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Blob Isosurface – p5.js Version</title>
+
+    <script src="p5.min.js"></script>
+
+    <style>
+        :root {
+            --panel-2: rgba(31, 34, 37, 0.95);
+            --border: rgba(255, 255, 255, 0.18);
+            --text: #f4f6f8;
+            --muted: #a9b0b8;
+            --blue: #2f7dff;
+            --blue-2: #0c5ee8;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--text);
+            font-family: Segoe UI, Roboto, Arial, sans-serif;
+            background:
+                radial-gradient(circle at 70% 30%, rgba(35, 65, 95, 0.25), transparent 36%),
+                radial-gradient(circle at 20% 80%, rgba(35, 95, 75, 0.15), transparent 38%),
+                linear-gradient(135deg, #111417, #050607 70%);
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .app {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            gap: 12px;
+            height: 100vh;
+            padding: 16px;
+        }
+
+        header {
+            display: flex;
+            align-items: baseline;
+            gap: 24px;
+            min-width: 0;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 32px;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            white-space: nowrap;
+        }
+
+        .formula {
+            font-family: Cambria, Georgia, serif;
+            font-size: 18px;
+            color: #f6f2ef;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 372px 1fr;
+            gap: 14px;
+            min-height: 0;
+        }
+
+        .panel {
+            overflow-x: hidden;
+            overflow-y: scroll;      /* immer sichtbar */
+            scrollbar-gutter: stable;
+            scrollbar-width: thin;   /* Firefox */
+            scrollbar-color: rgba(255, 255, 255, 0.32) rgba(255, 255, 255, 0.06);
+        }
+
+        .panel::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .panel::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 999px;
+        }
+
+        .panel::-webkit-scrollbar-thumb {
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(255, 255, 255, 0.36),
+                    rgba(255, 255, 255, 0.18)
+                );
+            border: 2px solid rgba(22, 24, 27, 0.95);
+            border-radius: 999px;
+        }
+
+        .panel::-webkit-scrollbar-thumb:hover {
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(255, 255, 255, 0.48),
+                    rgba(255, 255, 255, 0.26)
+                );
+        }
+
+        .section {
+            padding: 12px 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .section:last-child {
+            border-bottom: 0;
+        }
+
+        h2 {
+            margin: 0 0 10px;
+            font-size: 21px;
+        }
+
+        .control {
+            margin-bottom: 5px;
+        }
+
+        .control:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .value {
+            font-variant-numeric: tabular-nums;
+            color: #ffffff;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--blue);
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        select {
+            min-width: 156px;
+            color: var(--text);
+            background: #17191c;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 7px;
+            padding: 5px 8px;
+            font: inherit;
+        }
+
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--blue);
+        }
+
+        .info {
+            color: var(--muted);
+            line-height: 1.3;
+            font-family: Cambria, Georgia, serif;
+            font-size: 15px;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        button {
+            border: 0;
+            border-radius: 7px;
+            padding: 8px 10px;
+            color: white;
+            background: linear-gradient(180deg, var(--blue), var(--blue-2));
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button.secondary {
+            background: linear-gradient(180deg, #63686e, #44494f);
+        }
+
+        button:hover {
+            filter: brightness(1.08);
+        }
+
+        .stage-wrap {
+            display: grid;
+            grid-template-rows: 1fr auto;
+            gap: 6px;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        #canvasHost {
+            position: relative;
+            min-height: 0;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background:
+                radial-gradient(circle at center, rgba(8, 21, 24, 0.55), rgba(0, 0, 0, 0.96) 65%),
+                #000;
+            overflow: hidden;
+            box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.65);
+        }
+
+        .tip {
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 14px;
+            border-radius: 8px;
+            color: var(--muted);
+            background: var(--panel-2);
+        }
+
+        .tip-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border: 1px solid var(--muted);
+            border-radius: 50%;
+            font-weight: 700;
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 0 14px 10px;
+            color: #78808a;
+            font-size: 14px;
+        }
+
+        @media (max-width: 980px) {
+            body {
+                overflow: auto;
+            }
+
+            .app {
+                height: auto;
+            }
+
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            #canvasHost {
+                height: 620px;
+            }
+
+            header {
+                display: block;
+            }
+
+            h1 {
+                white-space: normal;
+            }
+
+            .formula {
+                margin-top: 12px;
+                white-space: normal;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="app">
+        <header>
+            <h1>Blob Isosurface</h1>
+            <div class="formula">
+                x² + y² + z² + sin(kx) + sin(ky) + sin(kz) - c = 0
+            </div>
+        </header>
+
+        <div class="layout">
+            <aside class="panel">
+                <section class="section">
+                    <h2>Parameter</h2>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Frequenz k</span>
+                            <span class="value" id="freqValue">4.00</span>
+                        </div>
+                        <input id="freqSlider" type="range" min="0" max="10" step="0.05" value="4">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Konstante c</span>
+                            <span class="value" id="constantValue">1.00</span>
+                        </div>
+                        <input id="constantSlider" type="range" min="-2" max="4" step="0.05" value="1">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Suchbereich R</span>
+                            <span class="value" id="rangeValue">2.20</span>
+                        </div>
+                        <input id="rangeSlider" type="range" min="1" max="4" step="0.05" value="2.2">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Iso-Dicke</span>
+                            <span class="value" id="thicknessValue">0.070</span>
+                        </div>
+                        <input id="thicknessSlider" type="range" min="0.01" max="0.25" step="0.005" value="0.07">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Auflösung</span>
+                            <span class="value" id="resValue">70</span>
+                        </div>
+                        <input id="resSlider" type="range" min="28" max="110" step="1" value="70">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Punktgrösse</span>
+                            <span class="value" id="pointSizeValue">3.20</span>
+                        </div>
+                        <input id="pointSizeSlider" type="range" min="1" max="8" step="0.1" value="3.2">
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2>Darstellung</h2>
+
+                    <div class="row">
+                        <label for="colorMode">Farbe</label>
+                        <select id="colorMode">
+                            <option value="gradient">Verlauf</option>
+                            <option value="silver">Silber</option>
+                            <option value="blue">Blau</option>
+                            <option value="green">Grün</option>
+                            <option value="gold">Gold</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <label for="axesCheckbox">Achsen</label>
+                        <input id="axesCheckbox" type="checkbox" checked>
+                    </div>
+
+                    <div class="row">
+                        <label for="rotateCheckbox">Rotation</label>
+                        <input id="rotateCheckbox" type="checkbox" checked>
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Rotationsgeschwindigkeit</span>
+                            <span class="value" id="speedValue">0.25</span>
+                        </div>
+                        <input id="speedSlider" type="range" min="0" max="2" step="0.01" value="0.25">
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2>Information</h2>
+                    <div class="info">
+                        Implizite Fläche / Isofläche<br>
+                        Original: k = 4, c = 1<br>
+                        Darstellung: Punkt-Isofläche
+                    </div>
+
+                    <div class="buttons">
+                        <button id="resetButton">Zurücksetzen</button>
+                        <button class="secondary" id="screenshotButton">Screenshot</button>
+                    </div>
+                </section>
+
+                <footer>Erstellt mit p5.js (WebGL)</footer>
+            </aside>
+
+            <section class="stage-wrap">
+                <div id="canvasHost"></div>
+                <div class="tip">
+                    <span class="tip-icon">i</span>
+                    <span>Tipp: Ziehe mit der Maus, um die Ansicht zu drehen. Scrollrad zum Zoomen.</span>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const settings = {
+            frequency: 4,
+            constant: 1,
+            range: 2.2,
+            thickness: 0.07,
+            resolution: 70,
+            pointSize: 3.2,
+            colorMode: "gradient",
+            showAxes: true,
+            autoRotate: true,
+            speed: 0.25
+        };
+
+        const ids = {
+            freqSlider: "frequency",
+            constantSlider: "constant",
+            rangeSlider: "range",
+            thicknessSlider: "thickness",
+            resSlider: "resolution",
+            pointSizeSlider: "pointSize",
+            speedSlider: "speed"
+        };
+
+        const ui = {};
+        let isoPoints = [];
+        let rebuildNeeded = true;
+
+        function setup() {
+            bindUi();
+
+            const host = document.getElementById("canvasHost");
+            const canvas = createCanvas(host.clientWidth, host.clientHeight, WEBGL);
+            canvas.parent("canvasHost");
+
+            colorMode(HSB, 360, 100, 100, 1);
+            angleMode(RADIANS);
+            rebuildIsoPoints();
+        }
+
+        function draw() {
+            background(0, 0, 0);
+            orbitControl(1.8, 1.8, 0.18);
+
+            ambientLight(0, 0, 52);
+            pointLight(0, 60, 100, -650, 0, 0);
+            pointLight(125, 55, 100, 0, -650, 0);
+            pointLight(220, 55, 100, 0, 0, -650);
+            directionalLight(0, 0, 100, -0.4, 0.7, -1);
+
+            if (rebuildNeeded) {
+                rebuildIsoPoints();
+                rebuildNeeded = false;
+            }
+
+            rotateX(-0.72);
+            rotateZ(0.28);
+
+            if (settings.autoRotate) {
+                rotateY(frameCount * 0.01 * settings.speed);
+            }
+
+            if (settings.showAxes) {
+                drawAxes();
+            }
+
+            drawIsoPoints();
+        }
+
+        function bindUi() {
+            for (const id of Object.keys(ids)) {
+                ui[id] = document.getElementById(id);
+                ui[id].addEventListener("input", () => {
+                    settings[ids[id]] = Number(ui[id].value);
+                    updateLabels();
+                    rebuildNeeded = true;
+                });
+            }
+
+            ui.colorMode = document.getElementById("colorMode");
+            ui.axesCheckbox = document.getElementById("axesCheckbox");
+            ui.rotateCheckbox = document.getElementById("rotateCheckbox");
+
+            ui.colorMode.addEventListener("change", () => {
+                settings.colorMode = ui.colorMode.value;
+                rebuildNeeded = true;
+            });
+
+            ui.axesCheckbox.addEventListener("change", () => settings.showAxes = ui.axesCheckbox.checked);
+            ui.rotateCheckbox.addEventListener("change", () => settings.autoRotate = ui.rotateCheckbox.checked);
+
+            document.getElementById("resetButton").addEventListener("click", resetSettings);
+            document.getElementById("screenshotButton").addEventListener("click", () => saveCanvas("blob-isosurface", "png"));
+
+            updateControlsFromSettings();
+        }
+
+        function updateLabels() {
+            document.getElementById("freqValue").textContent = settings.frequency.toFixed(2);
+            document.getElementById("constantValue").textContent = settings.constant.toFixed(2);
+            document.getElementById("rangeValue").textContent = settings.range.toFixed(2);
+            document.getElementById("thicknessValue").textContent = settings.thickness.toFixed(3);
+            document.getElementById("resValue").textContent = settings.resolution.toFixed(0);
+            document.getElementById("pointSizeValue").textContent = settings.pointSize.toFixed(1);
+            document.getElementById("speedValue").textContent = settings.speed.toFixed(2);
+        }
+
+        function updateControlsFromSettings() {
+            ui.freqSlider.value = settings.frequency;
+            ui.constantSlider.value = settings.constant;
+            ui.rangeSlider.value = settings.range;
+            ui.thicknessSlider.value = settings.thickness;
+            ui.resSlider.value = settings.resolution;
+            ui.pointSizeSlider.value = settings.pointSize;
+            ui.speedSlider.value = settings.speed;
+            ui.colorMode.value = settings.colorMode;
+            ui.axesCheckbox.checked = settings.showAxes;
+            ui.rotateCheckbox.checked = settings.autoRotate;
+            updateLabels();
+        }
+
+        function resetSettings() {
+            Object.assign(settings, {
+                frequency: 4,
+                constant: 1,
+                range: 2.2,
+                thickness: 0.07,
+                resolution: 70,
+                pointSize: 3.2,
+                colorMode: "gradient",
+                showAxes: true,
+                autoRotate: true,
+                speed: 0.25
+            });
+
+            updateControlsFromSettings();
+            rebuildNeeded = true;
+        }
+
+        function implicitFunction(x, y, z) {
+            const k = settings.frequency;
+
+            return (
+                x * x +
+                y * y +
+                z * z +
+                Math.sin(k * x) +
+                Math.sin(k * y) +
+                Math.sin(k * z) -
+                settings.constant
+            );
+        }
+
+        function rebuildIsoPoints() {
+            isoPoints = [];
+
+            const n = Math.floor(settings.resolution);
+            const r = settings.range;
+            const step = (2 * r) / (n - 1);
+            const scale = Math.min(width, height) / (2.35 * r);
+
+            for (let ix = 0; ix < n; ix++) {
+                const x = -r + ix * step;
+
+                for (let iy = 0; iy < n; iy++) {
+                    const y = -r + iy * step;
+
+                    for (let iz = 0; iz < n; iz++) {
+                        const z = -r + iz * step;
+                        const value = implicitFunction(x, y, z);
+
+                        if (Math.abs(value) <= settings.thickness) {
+                            const c = colorFor(x, y, z, value);
+
+                            isoPoints.push({
+                                x: x * scale,
+                                y: y * scale,
+                                z: z * scale,
+                                h: c.h,
+                                s: c.s,
+                                b: c.b
+                            });
+                        }
+                    }
+                }
+            }
+
+            document.querySelector(".tip span:last-child").textContent =
+                "Punkte: " + isoPoints.length.toLocaleString("de-CH") +
+                " · Ziehe mit der Maus zum Drehen, Scrollrad zum Zoomen.";
+        }
+
+        function colorFor(x, y, z, value) {
+            if (settings.colorMode === "silver") {
+                return { h: 0, s: 0, b: 86 };
+            }
+
+            if (settings.colorMode === "blue") {
+                return { h: 205, s: 82, b: 96 };
+            }
+
+            if (settings.colorMode === "green") {
+                return { h: 145, s: 72, b: 96 };
+            }
+
+            if (settings.colorMode === "gold") {
+                return { h: 44, s: 88, b: 98 };
+            }
+
+            const h = map(Math.sin(2.4 * x) + Math.cos(2.1 * z), -2, 2, 245, 42, true);
+            const b = map(y, -settings.range, settings.range, 68, 100, true);
+
+            return { h, s: 82, b };
+        }
+
+        function drawIsoPoints() {
+            noStroke();
+
+            const size = settings.pointSize;
+
+            for (const p of isoPoints) {
+                push();
+                translate(p.x, p.y, p.z);
+                fill(p.h, p.s, p.b, 0.92);
+                sphere(size, 6, 4);
+                pop();
+            }
+        }
+
+        function drawAxes() {
+            const len = Math.min(width, height) * 0.43;
+
+            strokeWeight(1);
+            stroke(0, 0, 100, 0.24);
+
+            line(-len, 0, 0, len, 0, 0);
+            line(0, -len, 0, 0, len, 0);
+            line(0, 0, -len, 0, 0, len);
+        }
+
+        function windowResized() {
+            const host = document.getElementById("canvasHost");
+            resizeCanvas(host.clientWidth, host.clientHeight);
+            rebuildNeeded = true;
+        }
+    </script>
+</body>
+</html>

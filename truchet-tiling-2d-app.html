@@ -1,0 +1,731 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Truchet Tiling – p5.js</title>
+
+    <script src="p5.min.js"></script>
+
+    <style>
+        :root {
+            --panel-2: rgba(31, 34, 37, 0.95);
+            --border: rgba(255, 255, 255, 0.18);
+            --text: #f4f6f8;
+            --muted: #a9b0b8;
+            --blue: #2f7dff;
+            --blue-2: #0c5ee8;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--text);
+            font-family: Segoe UI, Roboto, Arial, sans-serif;
+            background:
+                radial-gradient(circle at 70% 30%, rgba(35, 65, 95, 0.25), transparent 36%),
+                radial-gradient(circle at 20% 80%, rgba(35, 95, 75, 0.15), transparent 38%),
+                linear-gradient(135deg, #111417, #050607 70%);
+            overflow-x: hidden;
+            overflow-y: auto;
+        }
+
+        .app {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            gap: 18px;
+            height: 100vh;
+            padding: 24px;
+        }
+
+        header {
+            display: flex;
+            align-items: baseline;
+            gap: 24px;
+            min-width: 0;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 32px;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            white-space: nowrap;
+        }
+
+        .formula {
+            font-family: Cambria, Georgia, serif;
+            font-size: 14px;
+            color: #f6f2ef;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 340px 1fr;
+            gap: 14px;
+            min-height: 0;
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background:
+                linear-gradient(135deg, rgba(37, 41, 44, 0.96), rgba(21, 24, 27, 0.96));
+            box-shadow: 0 20px 70px rgba(0, 0, 0, 0.35);
+
+            /* Menü-Scrollbar immer sichtbar */
+            overflow-x: hidden;
+            overflow-y: scroll;
+            scrollbar-gutter: stable;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.32) rgba(255, 255, 255, 0.06);
+        }
+
+        .panel::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .panel::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 999px;
+        }
+
+        .panel::-webkit-scrollbar-thumb {
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(255, 255, 255, 0.36),
+                    rgba(255, 255, 255, 0.18)
+                );
+            border: 2px solid rgba(22, 24, 27, 0.95);
+            border-radius: 999px;
+        }
+
+        .panel::-webkit-scrollbar-thumb:hover {
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(255, 255, 255, 0.48),
+                    rgba(255, 255, 255, 0.26)
+                );
+        }
+
+
+        .section {
+            padding: 12px 14px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .section:last-child { border-bottom: 0; }
+
+        h2 {
+            margin: 0 0 10px;
+            font-size: 21px;
+        }
+
+        .control {
+            margin-bottom: 4px;
+        }
+
+        .control:last-child { margin-bottom: 0; }
+
+        .control-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+
+        .value {
+            font-variant-numeric: tabular-nums;
+            color: #ffffff;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--blue);
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 7px;
+            font-size: 14px;
+        }
+
+        select {
+            min-width: 156px;
+            color: var(--text);
+            background: #17191c;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 7px;
+            padding: 5px 8px;
+            font: inherit;
+        }
+
+        input[type="checkbox"] {
+            width: 17px;
+            height: 17px;
+            accent-color: var(--blue);
+        }
+
+        .info {
+            color: var(--muted);
+            line-height: 1.3;
+            font-family: Cambria, Georgia, serif;
+            font-size: 14px;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        button {
+            border: 0;
+            border-radius: 7px;
+            padding: 8px 10px;
+            color: white;
+            background: linear-gradient(180deg, var(--blue), var(--blue-2));
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button.secondary {
+            background: linear-gradient(180deg, #63686e, #44494f);
+        }
+
+        button:hover { filter: brightness(1.08); }
+
+        .stage-wrap {
+            display: grid;
+            grid-template-rows: 1fr auto;
+            gap: 6px;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        #canvasHost {
+            position: relative;
+            min-height: 0;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background:
+                radial-gradient(circle at center, rgba(8, 21, 24, 0.55), rgba(0, 0, 0, 0.96) 65%),
+                #000;
+            overflow: hidden;
+            box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.65);
+        }
+
+        .tip {
+            min-height: 46px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 18px;
+            border-radius: 8px;
+            color: var(--muted);
+            background: var(--panel-2);
+        }
+
+        .tip-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border: 1px solid var(--muted);
+            border-radius: 50%;
+            font-weight: 700;
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 0 14px 10px;
+            color: #78808a;
+            font-size: 14px;
+        }
+
+        @media (max-width: 980px) {
+            body { overflow: auto; }
+            .app { height: auto; }
+            .layout { grid-template-columns: 1fr; }
+            #canvasHost { height: 620px; }
+            header { display: block; }
+            h1 { white-space: normal; }
+            .formula {
+                margin-top: 12px;
+                white-space: normal;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="app">
+        <header>
+            <h1>Truchet Tiling</h1>
+            <div class="formula">
+                Quadratische Kacheln mit Viertelkreisen · zufällige Orientierung · 2D/3D-Relief
+            </div>
+        </header>
+
+        <div class="layout">
+            <aside class="panel">
+                <section class="section">
+                    <h2>Parameter</h2>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Raster</span>
+                            <span class="value" id="gridValue">18</span>
+                        </div>
+                        <input id="gridSlider" type="range" min="4" max="44" step="1" value="18">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Kachelgrösse</span>
+                            <span class="value" id="tileValue">36</span>
+                        </div>
+                        <input id="tileSlider" type="range" min="12" max="72" step="1" value="36">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Kurvendicke</span>
+                            <span class="value" id="thicknessValue">9</span>
+                        </div>
+                        <input id="thicknessSlider" type="range" min="1" max="24" step="1" value="9">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Höhe / Relief</span>
+                            <span class="value" id="heightValue">24</span>
+                        </div>
+                        <input id="heightSlider" type="range" min="0" max="80" step="1" value="24">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Seed</span>
+                            <span class="value" id="seedValue">7</span>
+                        </div>
+                        <input id="seedSlider" type="range" min="1" max="999" step="1" value="7">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Wahrscheinlichkeit</span>
+                            <span class="value" id="probValue">0.50</span>
+                        </div>
+                        <input id="probSlider" type="range" min="0" max="1" step="0.01" value="0.5">
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2>Darstellung</h2>
+
+                    <div class="row">
+                        <label for="modeSelect">Modus</label>
+                        <select id="modeSelect">
+                            <option value="arcs">Viertelkreise</option>
+                            <option value="diagonal">Diagonal</option>
+                            <option value="mixed">Gemischt</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <label for="colorMode">Farbe</label>
+                        <select id="colorMode">
+                            <option value="gradient">Verlauf</option>
+                            <option value="blue">Blau</option>
+                            <option value="green">Grün</option>
+                            <option value="gold">Gold</option>
+                            <option value="white">Weiss</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <label for="surfaceCheckbox">Kachelfläche</label>
+                        <input id="surfaceCheckbox" type="checkbox" checked>
+                    </div>
+
+                    <div class="row">
+                        <label for="rotateCheckbox">3D-Rotation</label>
+                        <input id="rotateCheckbox" type="checkbox" checked>
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Rotationsgeschwindigkeit</span>
+                            <span class="value" id="speedValue">0.18</span>
+                        </div>
+                        <input id="speedSlider" type="range" min="0" max="2" step="0.01" value="0.18">
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2>Information</h2>
+                    <div class="info">
+                        Truchet-Kacheln sind quadratische Kacheln mit nicht rotationssymmetrischen Motiven.<br>
+                        Diese App zeigt die klassische Viertelkreis-Variante als 3D-Relief.
+                    </div>
+
+                    <div class="buttons">
+                        <button id="resetButton">Zurücksetzen</button>
+                        <button class="secondary" id="screenshotButton">Screenshot</button>
+                    </div>
+                </section>
+
+                <footer>Erstellt mit p5.js (WebGL)</footer>
+            </aside>
+
+            <section class="stage-wrap">
+                <div id="canvasHost"></div>
+                <div class="tip">
+                    <span class="tip-icon">i</span>
+                    <span id="statusText">Ziehe mit der Maus zum Drehen, Scrollrad zum Zoomen.</span>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const settings = {
+            grid: 18,
+            tile: 36,
+            thickness: 9,
+            height: 24,
+            seed: 7,
+            probability: 0.5,
+            mode: "arcs",
+            colorMode: "gradient",
+            showSurface: true,
+            autoRotate: true,
+            speed: 0.18
+        };
+
+        const ids = {
+            gridSlider: "grid",
+            tileSlider: "tile",
+            thicknessSlider: "thickness",
+            heightSlider: "height",
+            seedSlider: "seed",
+            probSlider: "probability",
+            speedSlider: "speed"
+        };
+
+        const ui = {};
+        let tiles = [];
+        let rebuildNeeded = true;
+
+        function setup() {
+            bindUi();
+
+            const host = document.getElementById("canvasHost");
+            const canvas = createCanvas(host.clientWidth, host.clientHeight, WEBGL);
+            canvas.parent("canvasHost");
+
+            colorMode(HSB, 360, 100, 100, 1);
+            angleMode(RADIANS);
+            rebuildTiles();
+        }
+
+        function draw() {
+            background(0, 0, 0);
+            orbitControl(1.8, 1.8, 0.18);
+
+            ambientLight(0, 0, 50);
+            directionalLight(0, 0, 100, -0.3, 0.6, -1);
+            pointLight(205, 65, 100, -360, -240, 300);
+            pointLight(145, 45, 95, 300, 250, 260);
+
+            if (rebuildNeeded) {
+                rebuildTiles();
+                rebuildNeeded = false;
+            }
+
+            rotateX(-0.82);
+            rotateZ(0.02);
+
+            if (settings.autoRotate) {
+                rotateY(frameCount * 0.01 * settings.speed);
+            }
+
+            drawBoard();
+            drawTruchet();
+        }
+
+        function bindUi() {
+            for (const id of Object.keys(ids)) {
+                ui[id] = document.getElementById(id);
+                ui[id].addEventListener("input", () => {
+                    settings[ids[id]] = Number(ui[id].value);
+                    updateLabels();
+                    rebuildNeeded = true;
+                });
+            }
+
+            ui.modeSelect = document.getElementById("modeSelect");
+            ui.colorMode = document.getElementById("colorMode");
+            ui.surfaceCheckbox = document.getElementById("surfaceCheckbox");
+            ui.rotateCheckbox = document.getElementById("rotateCheckbox");
+
+            ui.modeSelect.addEventListener("change", () => {
+                settings.mode = ui.modeSelect.value;
+                rebuildNeeded = true;
+            });
+
+            ui.colorMode.addEventListener("change", () => settings.colorMode = ui.colorMode.value);
+            ui.surfaceCheckbox.addEventListener("change", () => settings.showSurface = ui.surfaceCheckbox.checked);
+            ui.rotateCheckbox.addEventListener("change", () => settings.autoRotate = ui.rotateCheckbox.checked);
+
+            document.getElementById("resetButton").addEventListener("click", resetSettings);
+            document.getElementById("screenshotButton").addEventListener("click", () => saveCanvas("truchet-tiling", "png"));
+
+            updateControlsFromSettings();
+        }
+
+        function updateLabels() {
+            document.getElementById("gridValue").textContent = settings.grid.toFixed(0);
+            document.getElementById("tileValue").textContent = settings.tile.toFixed(0);
+            document.getElementById("thicknessValue").textContent = settings.thickness.toFixed(0);
+            document.getElementById("heightValue").textContent = settings.height.toFixed(0);
+            document.getElementById("seedValue").textContent = settings.seed.toFixed(0);
+            document.getElementById("probValue").textContent = settings.probability.toFixed(2);
+            document.getElementById("speedValue").textContent = settings.speed.toFixed(2);
+        }
+
+        function updateControlsFromSettings() {
+            ui.gridSlider.value = settings.grid;
+            ui.tileSlider.value = settings.tile;
+            ui.thicknessSlider.value = settings.thickness;
+            ui.heightSlider.value = settings.height;
+            ui.seedSlider.value = settings.seed;
+            ui.probSlider.value = settings.probability;
+            ui.speedSlider.value = settings.speed;
+            ui.modeSelect.value = settings.mode;
+            ui.colorMode.value = settings.colorMode;
+            ui.surfaceCheckbox.checked = settings.showSurface;
+            ui.rotateCheckbox.checked = settings.autoRotate;
+            updateLabels();
+        }
+
+        function resetSettings() {
+            Object.assign(settings, {
+                grid: 18,
+                tile: 36,
+                thickness: 9,
+                height: 24,
+                seed: 7,
+                probability: 0.5,
+                mode: "arcs",
+                colorMode: "gradient",
+                showSurface: true,
+                autoRotate: true,
+                speed: 0.18
+            });
+
+            updateControlsFromSettings();
+            rebuildNeeded = true;
+        }
+
+        function rebuildTiles() {
+            tiles = [];
+            randomSeed(settings.seed);
+
+            const n = Math.floor(settings.grid);
+
+            for (let y = 0; y < n; y++) {
+                for (let x = 0; x < n; x++) {
+                    const orientation = random() < settings.probability ? 0 : 1;
+                    const variant = random() < 0.5 ? 0 : 1;
+
+                    tiles.push({ x, y, orientation, variant });
+                }
+            }
+
+            document.getElementById("statusText").textContent =
+                "Kacheln: " + (n * n).toLocaleString("de-CH") +
+                " · Ziehe mit der Maus zum Drehen, Scrollrad zum Zoomen.";
+        }
+
+        function colorFor(tile, offset = 0) {
+            if (settings.colorMode === "blue") return [205, 85, 96];
+            if (settings.colorMode === "green") return [145, 74, 96];
+            if (settings.colorMode === "gold") return [44, 88, 98];
+            if (settings.colorMode === "white") return [0, 0, 94];
+
+            const h = map(tile.x + tile.y + offset, 0, settings.grid * 2, 225, 42, true);
+            return [h, 82, 96];
+        }
+
+        function drawBoard() {
+            const n = Math.floor(settings.grid);
+            const tile = settings.tile;
+            const total = n * tile;
+
+            push();
+            translate(0, 0, -settings.height * 0.16);
+
+            if (settings.showSurface) {
+                noStroke();
+
+                for (let row of tiles) {
+                    const x = row.x * tile - total / 2 + tile / 2;
+                    const y = row.y * tile - total / 2 + tile / 2;
+
+                    push();
+                    translate(x, y, 0);
+                    fill(210, 10, 9, 0.95);
+                    box(tile * 0.96, tile * 0.96, 2);
+                    pop();
+                }
+            }
+
+            stroke(0, 0, 100, 0.11);
+            strokeWeight(1);
+            noFill();
+
+            for (let i = 0; i <= n; i++) {
+                const p = i * tile - total / 2;
+                line(-total / 2, p, 0, total / 2, p, 0);
+                line(p, -total / 2, 0, p, total / 2, 0);
+            }
+
+            pop();
+        }
+
+        function drawTruchet() {
+            const n = Math.floor(settings.grid);
+            const tile = settings.tile;
+            const total = n * tile;
+
+            for (let t of tiles) {
+                const cx = t.x * tile - total / 2;
+                const cy = t.y * tile - total / 2;
+
+                push();
+                translate(cx, cy, 0);
+
+                if (settings.mode === "diagonal") {
+                    drawDiagonalTile(t, tile);
+                } else if (settings.mode === "mixed") {
+                    if (t.variant === 0) {
+                        drawArcTile(t, tile);
+                    } else {
+                        drawDiagonalTile(t, tile);
+                    }
+                } else {
+                    drawArcTile(t, tile);
+                }
+
+                pop();
+            }
+        }
+
+        function drawArcTile(tileData, s) {
+            const radius = s;
+            const z = settings.height;
+            const segments = 18;
+
+            const arcs = tileData.orientation === 0
+                ? [
+                    { cx: 0, cy: 0, start: 0, end: HALF_PI },
+                    { cx: s, cy: s, start: PI, end: PI + HALF_PI }
+                ]
+                : [
+                    { cx: s, cy: 0, start: HALF_PI, end: PI },
+                    { cx: 0, cy: s, start: -HALF_PI, end: 0 }
+                ];
+
+            for (let i = 0; i < arcs.length; i++) {
+                const c = colorFor(tileData, i);
+                drawTubeArc(arcs[i].cx, arcs[i].cy, radius / 2, arcs[i].start, arcs[i].end, settings.thickness, z, segments, c);
+            }
+        }
+
+        function drawDiagonalTile(tileData, s) {
+            const z = settings.height;
+            const c = colorFor(tileData);
+
+            const a = tileData.orientation === 0
+                ? { x: 0, y: 0 }
+                : { x: s, y: 0 };
+
+            const b = tileData.orientation === 0
+                ? { x: s, y: s }
+                : { x: 0, y: s };
+
+            drawRaisedLine(a.x, a.y, b.x, b.y, settings.thickness, z, c);
+        }
+
+        function drawTubeArc(cx, cy, r, start, end, thickness, z, segments, colour) {
+            const points = [];
+
+            for (let i = 0; i <= segments; i++) {
+                const a = map(i, 0, segments, start, end);
+                points.push({
+                    x: cx + Math.cos(a) * r,
+                    y: cy + Math.sin(a) * r
+                });
+            }
+
+            for (let i = 0; i < points.length - 1; i++) {
+                drawRaisedLine(
+                    points[i].x,
+                    points[i].y,
+                    points[i + 1].x,
+                    points[i + 1].y,
+                    thickness,
+                    z,
+                    colour
+                );
+            }
+        }
+
+        function drawRaisedLine(x1, y1, x2, y2, thickness, z, colour) {
+            const dx = x2 - x1;
+            const dy = y2 - y1;
+            const length = Math.hypot(dx, dy);
+            const angle = Math.atan2(dy, dx);
+
+            push();
+            translate((x1 + x2) / 2, (y1 + y2) / 2, z / 2);
+            rotateZ(angle);
+
+            noStroke();
+            fill(colour[0], colour[1], colour[2], 0.95);
+            box(length + thickness * 0.15, thickness, z);
+
+            // leicht glänzende Oberkante
+            translate(0, 0, z / 2 + 0.25);
+            fill(colour[0], max(0, colour[1] - 20), 100, 0.95);
+            box(length + thickness * 0.12, thickness * 0.72, 0.8);
+
+            pop();
+        }
+
+        function windowResized() {
+            const host = document.getElementById("canvasHost");
+            resizeCanvas(host.clientWidth, host.clientHeight);
+            rebuildNeeded = true;
+        }
+    </script>
+</body>
+</html>

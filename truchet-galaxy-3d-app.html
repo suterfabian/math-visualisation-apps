@@ -1,0 +1,754 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>3D Truchet Galaxy – p5.js</title>
+
+    <script src="p5.min.js"></script>
+
+    <style>
+        :root {
+            --panel-2: rgba(31, 34, 37, 0.95);
+            --border: rgba(255, 255, 255, 0.18);
+            --text: #f4f6f8;
+            --muted: #a9b0b8;
+            --blue: #2f7dff;
+            --blue-2: #0c5ee8;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--text);
+            font-family: Segoe UI, Roboto, Arial, sans-serif;
+            background:
+                radial-gradient(circle at 70% 30%, rgba(50, 30, 95, 0.28), transparent 36%),
+                radial-gradient(circle at 20% 80%, rgba(20, 100, 120, 0.18), transparent 38%),
+                linear-gradient(135deg, #111417, #030405 70%);
+            overflow: hidden;
+        }
+
+        .app {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            gap: 14px;
+            height: 100vh;
+            padding: 18px;
+        }
+
+        header {
+            display: flex;
+            align-items: baseline;
+            gap: 24px;
+            min-width: 0;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 30px;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            white-space: nowrap;
+        }
+
+        .formula {
+            font-family: Cambria, Georgia, serif;
+            font-size: 19px;
+            color: #f6f2ef;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 372px 1fr;
+            gap: 14px;
+            min-height: 0;
+        }
+
+
+        .panel {
+            overflow-x: hidden;
+            overflow-y: scroll;      /* immer sichtbar */
+            scrollbar-gutter: stable;
+            scrollbar-width: thin;   /* Firefox */
+            scrollbar-color: rgba(255, 255, 255, 0.32) rgba(255, 255, 255, 0.06);
+        }
+
+        .panel::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .panel::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 999px;
+        }
+
+        .panel::-webkit-scrollbar-thumb {
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(255, 255, 255, 0.36),
+                    rgba(255, 255, 255, 0.18)
+                );
+            border: 2px solid rgba(22, 24, 27, 0.95);
+            border-radius: 999px;
+        }
+
+        .panel::-webkit-scrollbar-thumb:hover {
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(255, 255, 255, 0.48),
+                    rgba(255, 255, 255, 0.26)
+                );
+        }
+
+        .section {
+            padding: 13px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .section:last-child { border-bottom: 0; }
+
+        h2 {
+            margin: 0 0 10px;
+            font-size: 18px;
+        }
+
+        .control { margin-bottom: 10px; }
+        .control:last-child { margin-bottom: 0; }
+
+        .control-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .value {
+            font-variant-numeric: tabular-nums;
+            color: #ffffff;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--blue);
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        select {
+            min-width: 156px;
+            color: var(--text);
+            background: #17191c;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 7px;
+            padding: 5px 8px;
+            font: inherit;
+        }
+
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--blue);
+        }
+
+        .info {
+            color: var(--muted);
+            line-height: 1.3;
+            font-family: Cambria, Georgia, serif;
+            font-size: 15px;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        button {
+            border: 0;
+            border-radius: 7px;
+            padding: 9px 12px;
+            color: white;
+            background: linear-gradient(180deg, var(--blue), var(--blue-2));
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button.secondary {
+            background: linear-gradient(180deg, #63686e, #44494f);
+        }
+
+        button:hover { filter: brightness(1.08); }
+
+        .stage-wrap {
+            display: grid;
+            grid-template-rows: 1fr auto;
+            gap: 6px;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        #canvasHost {
+            position: relative;
+            min-height: 0;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background:
+                radial-gradient(circle at center, rgba(14, 9, 28, 0.9), rgba(0, 0, 0, 0.98) 68%),
+                #000;
+            overflow: hidden;
+            box-shadow: inset 0 0 90px rgba(35, 20, 80, 0.55);
+        }
+
+        .tip {
+            min-height: 42px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 16px;
+            border-radius: 8px;
+            color: var(--muted);
+            background: var(--panel-2);
+        }
+
+        .tip-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border: 1px solid var(--muted);
+            border-radius: 50%;
+            font-weight: 700;
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 0 16px 10px;
+            color: #78808a;
+            font-size: 13px;
+        }
+
+        @media (max-width: 980px) {
+            body { overflow: auto; }
+            .app { height: auto; }
+            .layout { grid-template-columns: 1fr; }
+            #canvasHost { height: 620px; }
+            header { display: block; }
+            h1 { white-space: normal; }
+            .formula { margin-top: 12px; white-space: normal; }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="app">
+        <header>
+            <h1>3D Truchet Galaxy</h1>
+            <div class="formula">
+                Organisches Truchet-Rohrnetz · leuchtende Knoten · Nebelpartikel · Puls-Animation
+            </div>
+        </header>
+
+        <div class="layout">
+            <aside class="panel">
+                <section class="section">
+                    <h2>Parameter</h2>
+
+                    <div class="control">
+                        <div class="control-head"><span>Gittergrösse</span><span class="value" id="gridValue">5</span></div>
+                        <input id="gridSlider" type="range" min="2" max="8" step="1" value="5">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head"><span>Zellgrösse</span><span class="value" id="cellValue">82</span></div>
+                        <input id="cellSlider" type="range" min="44" max="120" step="1" value="82">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head"><span>Rohrdicke</span><span class="value" id="tubeValue">9</span></div>
+                        <input id="tubeSlider" type="range" min="3" max="24" step="1" value="9">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head"><span>Krümmung</span><span class="value" id="bendValue">0.42</span></div>
+                        <input id="bendSlider" type="range" min="0" max="1" step="0.01" value="0.42">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head"><span>Kurvenauflösung</span><span class="value" id="curveValue">12</span></div>
+                        <input id="curveSlider" type="range" min="5" max="26" step="1" value="12">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head"><span>Seed</span><span class="value" id="seedValue">77</span></div>
+                        <input id="seedSlider" type="range" min="1" max="999" step="1" value="77">
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2>Effekte</h2>
+
+                    <div class="row">
+                        <label for="colorMode">Palette</label>
+                        <select id="colorMode">
+                            <option value="aurora">Aurora</option>
+                            <option value="nebula">Nebel</option>
+                            <option value="plasma">Plasma</option>
+                            <option value="gold">Gold</option>
+                            <option value="ice">Eis</option>
+                            <option value="ruby">Rubin</option>
+                        </select>
+                    </div>
+
+                    <div class="row"><label for="glowCheckbox">Leuchtknoten</label><input id="glowCheckbox" type="checkbox" checked></div>
+                    <div class="row"><label for="starsCheckbox">Partikelnebel</label><input id="starsCheckbox" type="checkbox" checked></div>
+                    <div class="row"><label for="wireCheckbox">Drahtgitter</label><input id="wireCheckbox" type="checkbox"></div>
+                    <div class="row"><label for="pulseCheckbox">Puls</label><input id="pulseCheckbox" type="checkbox" checked></div>
+                    <div class="row"><label for="rotateCheckbox">Rotation</label><input id="rotateCheckbox" type="checkbox" checked></div>
+
+                    <div class="control">
+                        <div class="control-head"><span>Rotation</span><span class="value" id="speedValue">0.20</span></div>
+                        <input id="speedSlider" type="range" min="0" max="2" step="0.01" value="0.20">
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2>Information</h2>
+                    <div class="info">
+                        Frei erfundene Design-Variante auf Basis der 3D-Truchet-Idee.
+                        Die Knoten werden als kleine Lichtpunkte interpretiert.
+                    </div>
+
+                    <div class="buttons">
+                        <button id="resetButton">Zurücksetzen</button>
+                        <button class="secondary" id="screenshotButton">Screenshot</button>
+                    </div>
+                </section>
+
+                <footer>Erstellt mit p5.js (WebGL)</footer>
+            </aside>
+
+            <section class="stage-wrap">
+                <div id="canvasHost"></div>
+                <div class="tip">
+                    <span class="tip-icon">i</span>
+                    <span id="statusText">Ziehe mit der Maus zum Drehen, Scrollrad zum Zoomen.</span>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const settings = {
+            grid: 5,
+            cell: 82,
+            tube: 9,
+            bend: 0.42,
+            curveSteps: 12,
+            seed: 77,
+            colorMode: "aurora",
+            showGlow: true,
+            showStars: true,
+            showWire: false,
+            pulse: true,
+            autoRotate: true,
+            speed: 0.20
+        };
+
+        const ids = {
+            gridSlider: "grid",
+            cellSlider: "cell",
+            tubeSlider: "tube",
+            bendSlider: "bend",
+            curveSlider: "curveSteps",
+            seedSlider: "seed",
+            speedSlider: "speed"
+        };
+
+        const ui = {};
+        let paths = [];
+        let stars = [];
+        let rebuildNeeded = true;
+
+        const ports = [
+            { x: -0.5, y: 0, z: 0 },
+            { x:  0.5, y: 0, z: 0 },
+            { x: 0, y: -0.5, z: 0 },
+            { x: 0, y:  0.5, z: 0 },
+            { x: 0, y: 0, z: -0.5 },
+            { x: 0, y: 0, z:  0.5 }
+        ];
+
+        function setup() {
+            bindUi();
+
+            const host = document.getElementById("canvasHost");
+            const canvas = createCanvas(host.clientWidth, host.clientHeight, WEBGL);
+            canvas.parent("canvasHost");
+
+            colorMode(HSB, 360, 100, 100, 1);
+            angleMode(RADIANS);
+            rebuildScene();
+        }
+
+        function draw() {
+            background(0, 0, 0);
+            orbitControl(1.8, 1.8, 0.18);
+
+            if (rebuildNeeded) {
+                rebuildScene();
+                rebuildNeeded = false;
+            }
+
+            setupLights();
+
+            rotateX(-0.60);
+            rotateZ(0.26);
+
+            if (settings.autoRotate) {
+                rotateY(frameCount * 0.01 * settings.speed);
+            }
+
+            if (settings.showStars) {
+                drawStars();
+            }
+
+            drawTubes();
+
+            if (settings.showGlow) {
+                drawGlowNodes();
+            }
+        }
+
+        function setupLights() {
+            ambientLight(0, 0, 28);
+            directionalLight(0, 0, 100, -0.4, 0.65, -1);
+            pointLight(205, 90, 100, -500, -300, 430);
+            pointLight(285, 75, 95, 420, 260, 350);
+            pointLight(45, 80, 95, 0, 0, -520);
+        }
+
+        function bindUi() {
+            for (const id of Object.keys(ids)) {
+                ui[id] = document.getElementById(id);
+                ui[id].addEventListener("input", () => {
+                    settings[ids[id]] = Number(ui[id].value);
+                    updateLabels();
+                    rebuildNeeded = true;
+                });
+            }
+
+            ui.colorMode = document.getElementById("colorMode");
+            ui.glowCheckbox = document.getElementById("glowCheckbox");
+            ui.starsCheckbox = document.getElementById("starsCheckbox");
+            ui.wireCheckbox = document.getElementById("wireCheckbox");
+            ui.pulseCheckbox = document.getElementById("pulseCheckbox");
+            ui.rotateCheckbox = document.getElementById("rotateCheckbox");
+
+            ui.colorMode.addEventListener("change", () => settings.colorMode = ui.colorMode.value);
+            ui.glowCheckbox.addEventListener("change", () => settings.showGlow = ui.glowCheckbox.checked);
+            ui.starsCheckbox.addEventListener("change", () => settings.showStars = ui.starsCheckbox.checked);
+            ui.wireCheckbox.addEventListener("change", () => settings.showWire = ui.wireCheckbox.checked);
+            ui.pulseCheckbox.addEventListener("change", () => settings.pulse = ui.pulseCheckbox.checked);
+            ui.rotateCheckbox.addEventListener("change", () => settings.autoRotate = ui.rotateCheckbox.checked);
+
+            document.getElementById("resetButton").addEventListener("click", resetSettings);
+            document.getElementById("screenshotButton").addEventListener("click", () => saveCanvas("truchet-galaxy", "png"));
+
+            updateControlsFromSettings();
+        }
+
+        function updateLabels() {
+            document.getElementById("gridValue").textContent = settings.grid.toFixed(0);
+            document.getElementById("cellValue").textContent = settings.cell.toFixed(0);
+            document.getElementById("tubeValue").textContent = settings.tube.toFixed(0);
+            document.getElementById("bendValue").textContent = settings.bend.toFixed(2);
+            document.getElementById("curveValue").textContent = settings.curveSteps.toFixed(0);
+            document.getElementById("seedValue").textContent = settings.seed.toFixed(0);
+            document.getElementById("speedValue").textContent = settings.speed.toFixed(2);
+        }
+
+        function updateControlsFromSettings() {
+            ui.gridSlider.value = settings.grid;
+            ui.cellSlider.value = settings.cell;
+            ui.tubeSlider.value = settings.tube;
+            ui.bendSlider.value = settings.bend;
+            ui.curveSlider.value = settings.curveSteps;
+            ui.seedSlider.value = settings.seed;
+            ui.speedSlider.value = settings.speed;
+            ui.colorMode.value = settings.colorMode;
+            ui.glowCheckbox.checked = settings.showGlow;
+            ui.starsCheckbox.checked = settings.showStars;
+            ui.wireCheckbox.checked = settings.showWire;
+            ui.pulseCheckbox.checked = settings.pulse;
+            ui.rotateCheckbox.checked = settings.autoRotate;
+            updateLabels();
+        }
+
+        function resetSettings() {
+            Object.assign(settings, {
+                grid: 5,
+                cell: 82,
+                tube: 9,
+                bend: 0.42,
+                curveSteps: 12,
+                seed: 77,
+                colorMode: "aurora",
+                showGlow: true,
+                showStars: true,
+                showWire: false,
+                pulse: true,
+                autoRotate: true,
+                speed: 0.20
+            });
+
+            updateControlsFromSettings();
+            rebuildNeeded = true;
+        }
+
+        function rebuildScene() {
+            rebuildPaths();
+            rebuildStars();
+        }
+
+        function rebuildPaths() {
+            paths = [];
+            randomSeed(settings.seed);
+
+            const n = Math.floor(settings.grid);
+            const cell = settings.cell;
+            const total = n * cell;
+            const origin = -total / 2 + cell / 2;
+
+            for (let ix = 0; ix < n; ix++) {
+                for (let iy = 0; iy < n; iy++) {
+                    for (let iz = 0; iz < n; iz++) {
+                        const cx = origin + ix * cell;
+                        const cy = origin + iy * cell;
+                        const cz = origin + iz * cell;
+
+                        const p = shuffle([0, 1, 2, 3, 4, 5]);
+                        const pairs = [[p[0], p[1]], [p[2], p[3]], [p[4], p[5]]];
+
+                        for (const pair of pairs) {
+                            const a = portToWorld(pair[0], cx, cy, cz, cell);
+                            const c = portToWorld(pair[1], cx, cy, cz, cell);
+                            const b = {
+                                x: cx + random(-cell, cell) * settings.bend,
+                                y: cy + random(-cell, cell) * settings.bend,
+                                z: cz + random(-cell, cell) * settings.bend
+                            };
+
+                            paths.push({
+                                points: createCurvePoints(a, b, c),
+                                endA: a,
+                                endB: c,
+                                center: { x: cx, y: cy, z: cz },
+                                phase: random(TWO_PI)
+                            });
+                        }
+                    }
+                }
+            }
+
+            document.getElementById("statusText").textContent =
+                "Röhren: " + paths.length.toLocaleString("de-CH") +
+                " · Nebel: " + stars.length.toLocaleString("de-CH") +
+                " · Maus: drehen/zoomen.";
+        }
+
+        function rebuildStars() {
+            stars = [];
+            randomSeed(settings.seed + 1000);
+
+            const total = settings.grid * settings.cell;
+            const count = Math.floor(settings.grid * settings.grid * settings.grid * 1.6);
+
+            for (let i = 0; i < count; i++) {
+                stars.push({
+                    x: random(-total / 1.35, total / 1.35),
+                    y: random(-total / 1.35, total / 1.35),
+                    z: random(-total / 1.35, total / 1.35),
+                    r: random(1.2, 4.5),
+                    h: random(170, 310),
+                    phase: random(TWO_PI)
+                });
+            }
+        }
+
+        function shuffle(values) {
+            const result = values.slice();
+
+            for (let i = result.length - 1; i > 0; i--) {
+                const j = Math.floor(random(i + 1));
+                const temp = result[i];
+                result[i] = result[j];
+                result[j] = temp;
+            }
+
+            return result;
+        }
+
+        function portToWorld(index, cx, cy, cz, cell) {
+            const p = ports[index];
+
+            return {
+                x: cx + p.x * cell,
+                y: cy + p.y * cell,
+                z: cz + p.z * cell
+            };
+        }
+
+        function createCurvePoints(a, b, c) {
+            const result = [];
+            const steps = Math.floor(settings.curveSteps);
+
+            for (let i = 0; i <= steps; i++) {
+                const t = i / steps;
+                const u = 1 - t;
+
+                result.push({
+                    x: u * u * a.x + 2 * u * t * b.x + t * t * c.x,
+                    y: u * u * a.y + 2 * u * t * b.y + t * t * c.y,
+                    z: u * u * a.z + 2 * u * t * b.z + t * t * c.z
+                });
+            }
+
+            return result;
+        }
+
+        function drawTubes() {
+            for (let i = 0; i < paths.length; i++) {
+                const path = paths[i];
+                const colour = colorFor(i, path);
+
+                specularMaterial(colour[0], colour[1], colour[2], 1);
+                shininess(95);
+
+                const pulse = settings.pulse
+                    ? 1 + Math.sin(frameCount * 0.045 + path.phase) * 0.12
+                    : 1;
+
+                for (let j = 0; j < path.points.length - 1; j++) {
+                    const a = path.points[j];
+                    const b = path.points[j + 1];
+                    drawCylinderBetween(a, b, settings.tube * pulse, 12);
+                }
+            }
+        }
+
+        function drawGlowNodes() {
+            noStroke();
+
+            for (let i = 0; i < paths.length; i++) {
+                const path = paths[i];
+                const colour = colorFor(i, path);
+                const pulse = settings.pulse
+                    ? 1 + Math.sin(frameCount * 0.06 + path.phase) * 0.22
+                    : 1;
+
+                drawNode(path.endA, settings.tube * 1.7 * pulse, colour);
+                drawNode(path.endB, settings.tube * 1.7 * pulse, colour);
+            }
+        }
+
+        function drawNode(p, radius, colour) {
+            push();
+            translate(p.x, p.y, p.z);
+
+            emissiveMaterial(colour[0], min(100, colour[1] + 10), 100, 0.9);
+            sphere(radius, 16, 8);
+
+            noFill();
+            stroke(colour[0], 60, 100, 0.18);
+            strokeWeight(0.7);
+            sphere(radius * 1.75, 12, 6);
+
+            pop();
+        }
+
+        function drawStars() {
+            noStroke();
+
+            for (const s of stars) {
+                const a = settings.pulse ? 0.35 + 0.25 * Math.sin(frameCount * 0.035 + s.phase) : 0.45;
+
+                push();
+                translate(s.x, s.y, s.z);
+                emissiveMaterial(s.h, 60, 100, a);
+                sphere(s.r, 8, 4);
+                pop();
+            }
+        }
+
+        function colorFor(index, path) {
+            const zNorm = map(path.center.z, -settings.grid * settings.cell / 2, settings.grid * settings.cell / 2, 0, 1, true);
+            const iNorm = (index % 89) / 89;
+
+            switch (settings.colorMode) {
+                case "aurora": return [(175 + zNorm * 105 + iNorm * 35) % 360, 76, 92];
+                case "nebula": return [(255 + iNorm * 82) % 360, 72, 90];
+                case "plasma": return [(300 + zNorm * 90 + iNorm * 70) % 360, 88, 96];
+                case "gold": return [42, 78, 84];
+                case "ice": return [195, 42, 96];
+                case "ruby": return [350, 78, 86];
+                default: return [220, 70, 90];
+            }
+        }
+
+        function drawCylinderBetween(a, b, radius, detail) {
+            const dx = b.x - a.x;
+            const dy = b.y - a.y;
+            const dz = b.z - a.z;
+            const len = Math.hypot(dx, dy, dz);
+
+            if (len < 0.001) return;
+
+            push();
+
+            translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+
+            const theta = Math.atan2(dy, dx);
+            const phi = Math.acos(dz / len);
+
+            rotateZ(theta);
+            rotateY(phi);
+
+            noStroke();
+            cylinder(radius, len, detail, 1, true, true);
+
+            if (settings.showWire) {
+                noFill();
+                stroke(0, 0, 100, 0.25);
+                strokeWeight(0.45);
+                cylinder(radius * 1.015, len * 1.002, detail, 1, false, false);
+            }
+
+            pop();
+        }
+
+        function windowResized() {
+            const host = document.getElementById("canvasHost");
+            resizeCanvas(host.clientWidth, host.clientHeight);
+            rebuildNeeded = true;
+        }
+    </script>
+</body>
+</html>

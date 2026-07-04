@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Twisted Fano – Originalformel</title>
+
+    <script src="p5.min.js"></script>
+
+    <style>
+        :root {
+            --panel-2: rgba(31, 34, 37, 0.95);
+            --border: rgba(255, 255, 255, 0.18);
+            --text: #f4f6f8;
+            --muted: #a9b0b8;
+            --blue: #2f7dff;
+            --blue-2: #0c5ee8;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--text);
+            font-family: Segoe UI, Roboto, Arial, sans-serif;
+            background:
+                radial-gradient(circle at 70% 30%, rgba(35, 65, 95, 0.25), transparent 36%),
+                radial-gradient(circle at 20% 80%, rgba(35, 95, 75, 0.15), transparent 38%),
+                linear-gradient(135deg, #111417, #050607 70%);
+            overflow: hidden;
+        }
+
+        .app {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            gap: 18px;
+            height: 100vh;
+            padding: 24px;
+        }
+
+        header {
+            display: flex;
+            align-items: baseline;
+            gap: 24px;
+            min-width: 0;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 32px;
+            line-height: 1;
+            letter-spacing: -0.03em;
+            white-space: nowrap;
+        }
+
+        .formula {
+            font-family: Cambria, Georgia, serif;
+            font-size: 18px;
+            color: #f6f2ef;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 372px 1fr;
+            gap: 14px;
+            min-height: 0;
+        }
+
+        .panel {
+            display: flex;
+            flex-direction: column;
+            min-height: 0;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background:
+                linear-gradient(135deg, rgba(37, 41, 44, 0.96), rgba(21, 24, 27, 0.96));
+            box-shadow: 0 20px 70px rgba(0, 0, 0, 0.35);
+            overflow-x: hidden;
+            overflow-y: scroll;
+            scrollbar-gutter: stable;
+            scrollbar-width: thin;
+            scrollbar-color: rgba(255, 255, 255, 0.32) rgba(255, 255, 255, 0.06);
+        }
+
+        .panel::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .panel::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 999px;
+        }
+
+        .panel::-webkit-scrollbar-thumb {
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(255, 255, 255, 0.36),
+                    rgba(255, 255, 255, 0.18)
+                );
+            border: 2px solid rgba(22, 24, 27, 0.95);
+            border-radius: 999px;
+        }
+
+        .panel::-webkit-scrollbar-thumb:hover {
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(255, 255, 255, 0.48),
+                    rgba(255, 255, 255, 0.26)
+                );
+        }
+
+        aside.panel {
+            overflow-x: hidden !important;
+            overflow-y: scroll !important;
+        }
+
+        .section {
+            padding: 13px 15px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .section:last-child {
+            border-bottom: 0;
+        }
+
+        h2 {
+            margin: 0 0 10px;
+            font-size: 15px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: rgba(244, 246, 248, 0.86);
+        }
+
+        .control {
+            margin-bottom: 11px;
+        }
+
+        .control:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 10px;
+            margin-bottom: 4px;
+            font-size: 14px;
+        }
+
+        .value {
+            min-width: 52px;
+            padding: 1px 6px;
+            border-radius: 5px;
+            background: rgba(255, 255, 255, 0.07);
+            text-align: right;
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
+            color: #ffffff;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 18px;
+            accent-color: var(--blue);
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: 12px;
+            min-height: 26px;
+            margin-bottom: 7px;
+            font-size: 14px;
+        }
+
+        select {
+            min-width: 142px;
+            color: var(--text);
+            background: #17191c;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 7px;
+            padding: 5px 8px;
+            font: inherit;
+            font-size: 14px;
+        }
+
+        input[type="checkbox"] {
+            width: 17px;
+            height: 17px;
+            accent-color: var(--blue);
+        }
+
+        .info {
+            color: var(--muted);
+            line-height: 1.35;
+            font-family: Cambria, Georgia, serif;
+            font-size: 14px;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 11px;
+        }
+
+        button {
+            border: 0;
+            border-radius: 7px;
+            padding: 8px 10px;
+            color: white;
+            background: linear-gradient(180deg, var(--blue), var(--blue-2));
+            font: inherit;
+            font-size: 14px;
+            cursor: pointer;
+        }
+
+        button.secondary {
+            background: linear-gradient(180deg, #63686e, #44494f);
+        }
+
+        button:hover {
+            filter: brightness(1.08);
+        }
+
+        .stage-wrap {
+            display: grid;
+            grid-template-rows: 1fr auto;
+            gap: 6px;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        #canvasHost {
+            position: relative;
+            min-height: 0;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background:
+                radial-gradient(circle at center, rgba(8, 21, 24, 0.55), rgba(0, 0, 0, 0.96) 65%),
+                #000;
+            overflow: hidden;
+            box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.65);
+        }
+
+        .tip {
+            min-height: 46px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 18px;
+            border-radius: 8px;
+            color: var(--muted);
+            background: var(--panel-2);
+        }
+
+        .tip-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border: 1px solid var(--muted);
+            border-radius: 50%;
+            font-weight: 700;
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 0 15px 9px;
+            color: #78808a;
+            font-size: 12px;
+        }
+
+        @media (max-width: 980px) {
+            body {
+                overflow: auto;
+            }
+
+            .app {
+                height: auto;
+            }
+
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            #canvasHost {
+                height: 620px;
+            }
+
+            header {
+                display: block;
+            }
+
+            h1 {
+                white-space: normal;
+            }
+
+            .formula {
+                margin-top: 12px;
+                white-space: normal;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="app">
+        <header>
+            <h1>Twisted Fano</h1>
+            <div class="formula">
+                x = cos(a)cos(b)cos(2πp)cos(2πt),
+                y = cos(a+τ)cos(b+τ)cos(c+τ)cos(2π(t-1)),
+                z = cos(a-τ)cos(b-τ)cos(d+τ)cos(2π(t-2))
+            </div>
+        </header>
+
+        <div class="layout">
+            <aside class="panel">
+                <section class="section">
+                    <h2>Parameter</h2>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Grösse</span>
+                            <span class="value" id="scaleValue">260</span>
+                        </div>
+                        <input id="scaleSlider" type="range" min="80" max="520" step="1" value="260">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>T-Auflösung</span>
+                            <span class="value" id="tValue">160</span>
+                        </div>
+                        <input id="tSlider" type="range" min="30" max="260" step="1" value="160">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>P-Auflösung</span>
+                            <span class="value" id="pValue">160</span>
+                        </div>
+                        <input id="pSlider" type="range" min="30" max="260" step="1" value="160">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>P-Bereich</span>
+                            <span class="value" id="pRangeValue">2.00</span>
+                        </div>
+                        <input id="pRangeSlider" type="range" min="0.2" max="2" step="0.01" value="2">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Normal Offset</span>
+                            <span class="value" id="normalValue">0.01</span>
+                        </div>
+                        <input id="normalSlider" type="range" min="0.001" max="0.05" step="0.001" value="0.01">
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2>Darstellung</h2>
+
+                    <div class="row">
+                        <label for="colorMode">Farbe</label>
+                        <select id="colorMode">
+                            <option value="gradient">Verlauf</option>
+                            <option value="blue">Blau</option>
+                            <option value="green">Grün</option>
+                            <option value="white">Weiss</option>
+                            <option value="gold">Gold</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <label for="surfaceCheckbox">Fläche</label>
+                        <input id="surfaceCheckbox" type="checkbox" checked>
+                    </div>
+
+                    <div class="row">
+                        <label for="wireCheckbox">Drahtgitter</label>
+                        <input id="wireCheckbox" type="checkbox" checked>
+                    </div>
+
+                    <div class="row">
+                        <label for="normalCheckbox">Licht-Normalen</label>
+                        <input id="normalCheckbox" type="checkbox" checked>
+                    </div>
+
+                    <div class="row">
+                        <label for="rotateCheckbox">Rotation</label>
+                        <input id="rotateCheckbox" type="checkbox" checked>
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Rotationsgeschwindigkeit</span>
+                            <span class="value" id="speedValue">0.32</span>
+                        </div>
+                        <input id="speedSlider" type="range" min="0" max="2" step="0.01" value="0.32">
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2>Information</h2>
+                    <div class="info">
+                        t ∈ [0, 1]<br>
+                        p ∈ [0, 2]<br>
+                        τ = 2π · 2 / 3
+                    </div>
+
+                    <div class="buttons">
+                        <button id="resetButton">Zurücksetzen</button>
+                        <button class="secondary" id="screenshotButton">Screenshot</button>
+                    </div>
+                </section>
+
+                <footer>Erstellt mit p5.js (WebGL)</footer>
+            </aside>
+
+            <section class="stage-wrap">
+                <div id="canvasHost"></div>
+                <div class="tip">
+                    <span class="tip-icon">i</span>
+                    <span>Tipp: Ziehe mit der Maus, um die Ansicht zu drehen. Scrollrad zum Zoomen.</span>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const TWO_PI_JS = Math.PI * 2;
+
+        const settings = {
+            scale: 260,
+            tSteps: 160,
+            pSteps: 160,
+            pRange: 2,
+            normalOffset: 0.01,
+            colorMode: "gradient",
+            showSurface: true,
+            showWire: true,
+            useNormals: true,
+            autoRotate: true,
+            speed: 0.32
+        };
+
+        const ids = {
+            scaleSlider: "scale",
+            tSlider: "tSteps",
+            pSlider: "pSteps",
+            pRangeSlider: "pRange",
+            normalSlider: "normalOffset",
+            speedSlider: "speed"
+        };
+
+        const ui = {};
+
+        function bindUi() {
+            for (const id of Object.keys(ids)) {
+                ui[id] = document.getElementById(id);
+                ui[id].addEventListener("input", () => {
+                    settings[ids[id]] = Number(ui[id].value);
+                    updateLabels();
+                });
+            }
+
+            ui.colorMode = document.getElementById("colorMode");
+            ui.surfaceCheckbox = document.getElementById("surfaceCheckbox");
+            ui.wireCheckbox = document.getElementById("wireCheckbox");
+            ui.normalCheckbox = document.getElementById("normalCheckbox");
+            ui.rotateCheckbox = document.getElementById("rotateCheckbox");
+
+            ui.colorMode.addEventListener("change", () => settings.colorMode = ui.colorMode.value);
+            ui.surfaceCheckbox.addEventListener("change", () => settings.showSurface = ui.surfaceCheckbox.checked);
+            ui.wireCheckbox.addEventListener("change", () => settings.showWire = ui.wireCheckbox.checked);
+            ui.normalCheckbox.addEventListener("change", () => settings.useNormals = ui.normalCheckbox.checked);
+            ui.rotateCheckbox.addEventListener("change", () => settings.autoRotate = ui.rotateCheckbox.checked);
+
+            document.getElementById("resetButton").addEventListener("click", resetSettings);
+            document.getElementById("screenshotButton").addEventListener("click", () => saveCanvas("twisted-fano-original", "png"));
+
+            updateControlsFromSettings();
+        }
+
+        function updateLabels() {
+            document.getElementById("scaleValue").textContent = settings.scale.toFixed(0);
+            document.getElementById("tValue").textContent = settings.tSteps.toFixed(0);
+            document.getElementById("pValue").textContent = settings.pSteps.toFixed(0);
+            document.getElementById("pRangeValue").textContent = settings.pRange.toFixed(2);
+            document.getElementById("normalValue").textContent = settings.normalOffset.toFixed(3);
+            document.getElementById("speedValue").textContent = settings.speed.toFixed(2);
+        }
+
+        function updateControlsFromSettings() {
+            ui.scaleSlider.value = settings.scale;
+            ui.tSlider.value = settings.tSteps;
+            ui.pSlider.value = settings.pSteps;
+            ui.pRangeSlider.value = settings.pRange;
+            ui.normalSlider.value = settings.normalOffset;
+            ui.speedSlider.value = settings.speed;
+            ui.colorMode.value = settings.colorMode;
+            ui.surfaceCheckbox.checked = settings.showSurface;
+            ui.wireCheckbox.checked = settings.showWire;
+            ui.normalCheckbox.checked = settings.useNormals;
+            ui.rotateCheckbox.checked = settings.autoRotate;
+            updateLabels();
+        }
+
+        function resetSettings() {
+            Object.assign(settings, {
+                scale: 260,
+                tSteps: 160,
+                pSteps: 160,
+                pRange: 2,
+                normalOffset: 0.01,
+                colorMode: "gradient",
+                showSurface: true,
+                showWire: true,
+                useNormals: true,
+                autoRotate: true,
+                speed: 0.32
+            });
+
+            updateControlsFromSettings();
+        }
+
+        function evalTwistedFano(t, p) {
+            const tau = TWO_PI_JS * 2 / 3.0;
+
+            const a = TWO_PI_JS * (t - p / 3);
+            const b = TWO_PI_JS * (-t - p / 3);
+            const c = TWO_PI_JS * (-t - p);
+            const d = TWO_PI_JS * (-t + p);
+
+            const x =
+                Math.cos(a) *
+                Math.cos(b) *
+                Math.cos(TWO_PI_JS * p) *
+                Math.cos(TWO_PI_JS * t);
+
+            const y =
+                Math.cos(a + tau) *
+                Math.cos(b + tau) *
+                Math.cos(c + tau) *
+                Math.cos(TWO_PI_JS * (t - 1));
+
+            const z =
+                Math.cos(a - tau) *
+                Math.cos(b - tau) *
+                Math.cos(d + tau) *
+                Math.cos(TWO_PI_JS * (t - 2));
+
+            return {
+                x: x * settings.scale,
+                y: y * settings.scale,
+                z: z * settings.scale
+            };
+        }
+
+        function calcNormal(t, p) {
+            const e = settings.normalOffset;
+
+            const p0 = evalTwistedFano(t, p);
+            const p1 = evalTwistedFano(t + e, p);
+            const p2 = evalTwistedFano(t, p + e);
+
+            const u = {
+                x: p1.x - p0.x,
+                y: p1.y - p0.y,
+                z: p1.z - p0.z
+            };
+
+            const v = {
+                x: p2.x - p0.x,
+                y: p2.y - p0.y,
+                z: p2.z - p0.z
+            };
+
+            const n = {
+                x: u.y * v.z - u.z * v.y,
+                y: u.z * v.x - u.x * v.z,
+                z: u.x * v.y - u.y * v.x
+            };
+
+            const length = Math.hypot(n.x, n.y, n.z) || 1;
+
+            return {
+                x: n.x / length,
+                y: n.y / length,
+                z: n.z / length
+            };
+        }
+
+        function colorFor(t, p) {
+            if (settings.colorMode === "blue") {
+                return [205, 85, 95];
+            }
+
+            if (settings.colorMode === "green") {
+                return [145, 70, 92];
+            }
+
+            if (settings.colorMode === "white") {
+                return [0, 0, 95];
+            }
+
+            if (settings.colorMode === "gold") {
+                return [44, 88, 98];
+            }
+
+            const h = map(t, 0, 1, 245, 42, true);
+            const brightness = map(Math.sin(p * Math.PI), -1, 1, 72, 100, true);
+
+            return [h, 82, brightness];
+        }
+
+        function windowResized() {
+            const host = document.getElementById("canvasHost");
+            resizeCanvas(host.clientWidth, host.clientHeight);
+        }
+
+        function setup() {
+            bindUi();
+
+            const host = document.getElementById("canvasHost");
+            const canvas = createCanvas(host.clientWidth, host.clientHeight, WEBGL);
+            canvas.parent("canvasHost");
+
+            colorMode(HSB, 360, 100, 100, 1);
+            angleMode(RADIANS);
+        }
+
+        function draw() {
+            background(0, 0, 0);
+            orbitControl(1.8, 1.8, 0.18);
+
+            ambientLight(0, 0, 46);
+            directionalLight(0, 0, 100, -0.4, 0.7, -1);
+            pointLight(195, 70, 80, 0, -220, 280);
+
+            rotateX(-0.72);
+            rotateZ(0.28);
+
+            if (settings.autoRotate) {
+                rotateY(frameCount * 0.01 * settings.speed);
+            }
+
+            drawAxes();
+
+            if (settings.showSurface) {
+                drawSurface();
+            }
+
+            if (settings.showWire) {
+                drawWireframe();
+            }
+        }
+
+        function drawSurface() {
+            noStroke();
+
+            const tSteps = Math.floor(settings.tSteps);
+            const pSteps = Math.floor(settings.pSteps);
+
+            for (let i = 0; i < tSteps; i++) {
+                const t1 = map(i, 0, tSteps, 0, 1);
+                const t2 = map(i + 1, 0, tSteps, 0, 1);
+
+                beginShape(TRIANGLE_STRIP);
+
+                for (let j = 0; j <= pSteps; j++) {
+                    const p = map(j, 0, pSteps, 0, settings.pRange);
+
+                    const p1 = evalTwistedFano(t1, p);
+                    const p2 = evalTwistedFano(t2, p);
+
+                    if (settings.useNormals) {
+                        const n1 = calcNormal(t1, p);
+                        normal(n1.x, n1.y, n1.z);
+                    }
+
+                    const c1 = colorFor(t1, p);
+                    fill(c1[0], c1[1], c1[2], 0.82);
+                    vertex(p1.x, p1.y, p1.z);
+
+                    if (settings.useNormals) {
+                        const n2 = calcNormal(t2, p);
+                        normal(n2.x, n2.y, n2.z);
+                    }
+
+                    const c2 = colorFor(t2, p);
+                    fill(c2[0], c2[1], c2[2], 0.82);
+                    vertex(p2.x, p2.y, p2.z);
+                }
+
+                endShape();
+            }
+        }
+
+        function drawWireframe() {
+            stroke(0, 0, 94, 0.38);
+            strokeWeight(0.7);
+            noFill();
+
+            const tSteps = Math.floor(settings.tSteps);
+            const pSteps = Math.floor(settings.pSteps);
+            const everyT = Math.max(1, Math.floor(tSteps / 46));
+            const everyP = Math.max(1, Math.floor(pSteps / 46));
+
+            for (let i = 0; i <= tSteps; i += everyT) {
+                beginShape();
+                const t = map(i, 0, tSteps, 0, 1);
+
+                for (let j = 0; j <= pSteps; j++) {
+                    const p = map(j, 0, pSteps, 0, settings.pRange);
+                    const point = evalTwistedFano(t, p);
+                    vertex(point.x, point.y, point.z);
+                }
+
+                endShape();
+            }
+
+            for (let j = 0; j <= pSteps; j += everyP) {
+                beginShape();
+                const p = map(j, 0, pSteps, 0, settings.pRange);
+
+                for (let i = 0; i <= tSteps; i++) {
+                    const t = map(i, 0, tSteps, 0, 1);
+                    const point = evalTwistedFano(t, p);
+                    vertex(point.x, point.y, point.z);
+                }
+
+                endShape();
+            }
+        }
+
+        function drawAxes() {
+            const len = settings.scale * 1.35;
+
+            strokeWeight(1);
+            stroke(0, 0, 100, 0.20);
+
+            line(-len, 0, 0, len, 0, 0);
+            line(0, -len, 0, 0, len, 0);
+            line(0, 0, -len, 0, 0, len);
+        }
+    </script>
+</body>
+</html>

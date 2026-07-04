@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="de">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Parametrische Figur – Morphing Demo</title>
+
+    <!-- p5.js -->
+    <script src="p5.min.js"></script>
+
+    <style>
+        :root {
+            --bg: #070809;
+            --panel: rgba(24, 27, 30, 0.92);
+            --panel-2: rgba(31, 34, 37, 0.95);
+            --border: rgba(255, 255, 255, 0.18);
+            --text: #f4f6f8;
+            --muted: #a9b0b8;
+            --blue: #2f7dff;
+            --blue-2: #0c5ee8;
+            --input: #565b61;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            color: var(--text);
+            font-family: Segoe UI, Roboto, Arial, sans-serif;
+            background:
+                radial-gradient(circle at 70% 30%, rgba(35, 65, 95, 0.25), transparent 36%),
+                radial-gradient(circle at 20% 80%, rgba(35, 95, 75, 0.15), transparent 38%),
+                linear-gradient(135deg, #111417, #050607 70%);
+            overflow: hidden;
+        }
+
+        .app {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            gap: 18px;
+            height: 100vh;
+            padding: 24px;
+        }
+
+        header {
+            display: flex;
+            align-items: baseline;
+            gap: 24px;
+            min-width: 0;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 32px;
+            line-height: 1;
+            letter-spacing: -0.03em;
+        }
+
+        .formula {
+            font-family: Cambria, Georgia, serif;
+            font-size: 23px;
+            color: #f6f2ef;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .layout {
+            display: grid;
+            grid-template-columns: 372px 1fr;
+            gap: 14px;
+            min-height: 0;
+        }
+
+
+        .panel {
+            overflow-x: hidden;
+            overflow-y: scroll;      /* immer sichtbar */
+            scrollbar-gutter: stable;
+            scrollbar-width: thin;   /* Firefox */
+            scrollbar-color: rgba(255, 255, 255, 0.32) rgba(255, 255, 255, 0.06);
+        }
+
+        .panel::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        .panel::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 999px;
+        }
+
+        .panel::-webkit-scrollbar-thumb {
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(255, 255, 255, 0.36),
+                    rgba(255, 255, 255, 0.18)
+                );
+            border: 2px solid rgba(22, 24, 27, 0.95);
+            border-radius: 999px;
+        }
+
+        .panel::-webkit-scrollbar-thumb:hover {
+            background:
+                linear-gradient(
+                    180deg,
+                    rgba(255, 255, 255, 0.48),
+                    rgba(255, 255, 255, 0.26)
+                );
+        }
+
+        .section {
+            padding: 14px 16px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .section:last-child {
+            border-bottom: 0;
+        }
+
+        h2 {
+            margin: 0 0 10px;
+            font-size: 18px;
+        }
+
+        .control {
+            margin-bottom: 11px;
+        }
+
+        .control:last-child {
+            margin-bottom: 0;
+        }
+
+        .control-head {
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 5px;
+            font-size: 14px;
+        }
+
+        .value {
+            font-variant-numeric: tabular-nums;
+            color: #ffffff;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: var(--blue);
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-items: center;
+            gap: 16px;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        select {
+            min-width: 156px;
+            color: var(--text);
+            background: #17191c;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            border-radius: 7px;
+            padding: 5px 8px;
+            font: inherit;
+        }
+
+        input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--blue);
+        }
+
+        .info {
+            color: var(--muted);
+            line-height: 1.3;
+            font-family: Cambria, Georgia, serif;
+            font-size: 15px;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-top: 12px;
+        }
+
+        button {
+            border: 0;
+            border-radius: 7px;
+            padding: 9px 12px;
+            color: white;
+            background: linear-gradient(180deg, var(--blue), var(--blue-2));
+            font: inherit;
+            cursor: pointer;
+        }
+
+        button.secondary {
+            background: linear-gradient(180deg, #63686e, #44494f);
+        }
+
+        button:hover {
+            filter: brightness(1.08);
+        }
+
+        .stage-wrap {
+            display: grid;
+            grid-template-rows: 1fr auto;
+            gap: 6px;
+            min-width: 0;
+            min-height: 0;
+        }
+
+        #canvasHost {
+            position: relative;
+            min-height: 0;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background:
+                radial-gradient(circle at center, rgba(8, 21, 24, 0.55), rgba(0, 0, 0, 0.96) 65%),
+                #000;
+            overflow: hidden;
+            box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.65);
+        }
+
+        .tip {
+            min-height: 46px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 0 18px;
+            border-radius: 8px;
+            color: var(--muted);
+            background: var(--panel-2);
+        }
+
+        .tip-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 22px;
+            height: 22px;
+            border: 1px solid var(--muted);
+            border-radius: 50%;
+            font-weight: 700;
+        }
+
+        footer {
+            margin-top: auto;
+            padding: 0 16px 10px;
+            color: #78808a;
+            font-size: 13px;
+        }
+
+        @media (max-width: 980px) {
+            body {
+                overflow: auto;
+            }
+
+            .app {
+                height: auto;
+            }
+
+            .layout {
+                grid-template-columns: 1fr;
+            }
+
+            #canvasHost {
+                height: 620px;
+            }
+
+            header {
+                display: block;
+            }
+
+            .formula {
+                margin-top: 12px;
+                white-space: normal;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <main class="app">
+        <header>
+            <h1>Parametrische Figur</h1>
+            <div class="formula">
+                x = sin(u) · A cos(v)&nbsp;&nbsp;&nbsp;
+                y = sin(v) + B cos(u) cos(v)&nbsp;&nbsp;&nbsp;
+                z = cos(v) + C sin(v) sin(u)
+            </div>
+        </header>
+
+        <div class="layout">
+            <aside class="panel">
+                <section class="section">
+                    <h2>Parameter</h2>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>A (Amplitude X)</span>
+                            <span class="value" id="aValue">10.00</span>
+                        </div>
+                        <input id="aSlider" type="range" min="0" max="20" step="0.1" value="10">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>B (Amplitude Y)</span>
+                            <span class="value" id="bValue">10.00</span>
+                        </div>
+                        <input id="bSlider" type="range" min="0" max="20" step="0.1" value="10">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>C (Amplitude Z)</span>
+                            <span class="value" id="cValue">10.00</span>
+                        </div>
+                        <input id="cSlider" type="range" min="0" max="20" step="0.1" value="10">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>U Auflösung (uSteps)</span>
+                            <span class="value" id="uValue">120</span>
+                        </div>
+                        <input id="uSlider" type="range" min="20" max="180" step="1" value="120">
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>V Auflösung (vSteps)</span>
+                            <span class="value" id="vValue">120</span>
+                        </div>
+                        <input id="vSlider" type="range" min="20" max="180" step="1" value="120">
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2>Darstellung</h2>
+
+                    <div class="row">
+                        <label for="colorMode">Farbe</label>
+                        <select id="colorMode">
+                            <option value="gradient">Verlauf</option>
+                            <option value="blue">Blau</option>
+                            <option value="green">Grün</option>
+                            <option value="white">Weiss</option>
+                        </select>
+                    </div>
+
+                    <div class="row">
+                        <label for="wireCheckbox">Drahtgitter</label>
+                        <input id="wireCheckbox" type="checkbox" checked>
+                    </div>
+
+                    <div class="row">
+                        <label for="rotateCheckbox">Rotation</label>
+                        <input id="rotateCheckbox" type="checkbox" checked>
+                    </div>
+
+                    <div class="control">
+                        <div class="control-head">
+                            <span>Rotationsgeschwindigkeit</span>
+                            <span class="value" id="speedValue">0.30</span>
+                        </div>
+                        <input id="speedSlider" type="range" min="0" max="2" step="0.01" value="0.30">
+                    </div>
+                </section>
+
+                <section class="section">
+                    <h2>Information</h2>
+                    <div class="info">
+                        u ∈ [0, 2π]<br>
+                        v ∈ [0, 2π]
+                    </div>
+
+                    <div class="buttons">
+                        <button id="resetButton">Zurücksetzen</button>
+                        <button class="secondary" id="screenshotButton">Screenshot</button>
+                    </div>
+                </section>
+
+                <footer>Erstellt mit p5.js (WebGL)</footer>
+            </aside>
+
+            <section class="stage-wrap">
+                <div id="canvasHost"></div>
+                <div class="tip">
+                    <span class="tip-icon">i</span>
+                    <span>Tipp: Ziehe mit der Maus, um die Ansicht zu drehen. Scrollrad zum Zoomen.</span>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const settings = {
+            a: 10,
+            b: 10,
+            c: 10,
+            uSteps: 120,
+            vSteps: 120,
+            colorMode: "gradient",
+            showWire: true,
+            autoRotate: true,
+            speed: 0.30
+        };
+
+        const ids = {
+            aSlider: "a", bSlider: "b", cSlider: "c",
+            uSlider: "uSteps", vSlider: "vSteps",
+            speedSlider: "speed"
+        };
+
+        const ui = {};
+
+        function bindUi() {
+            for (const id of Object.keys(ids)) {
+                ui[id] = document.getElementById(id);
+                ui[id].addEventListener("input", () => {
+                    settings[ids[id]] = Number(ui[id].value);
+                    updateLabels();
+                });
+            }
+
+            ui.colorMode = document.getElementById("colorMode");
+            ui.wireCheckbox = document.getElementById("wireCheckbox");
+            ui.rotateCheckbox = document.getElementById("rotateCheckbox");
+
+            ui.colorMode.addEventListener("change", () => settings.colorMode = ui.colorMode.value);
+            ui.wireCheckbox.addEventListener("change", () => settings.showWire = ui.wireCheckbox.checked);
+            ui.rotateCheckbox.addEventListener("change", () => settings.autoRotate = ui.rotateCheckbox.checked);
+
+            document.getElementById("resetButton").addEventListener("click", resetSettings);
+            document.getElementById("screenshotButton").addEventListener("click", () => saveCanvas("parametrische-figur", "png"));
+
+            updateControlsFromSettings();
+        }
+
+        function updateLabels() {
+            document.getElementById("aValue").textContent = settings.a.toFixed(2);
+            document.getElementById("bValue").textContent = settings.b.toFixed(2);
+            document.getElementById("cValue").textContent = settings.c.toFixed(2);
+            document.getElementById("uValue").textContent = settings.uSteps.toFixed(0);
+            document.getElementById("vValue").textContent = settings.vSteps.toFixed(0);
+            document.getElementById("speedValue").textContent = settings.speed.toFixed(2);
+        }
+
+        function updateControlsFromSettings() {
+            ui.aSlider.value = settings.a;
+            ui.bSlider.value = settings.b;
+            ui.cSlider.value = settings.c;
+            ui.uSlider.value = settings.uSteps;
+            ui.vSlider.value = settings.vSteps;
+            ui.speedSlider.value = settings.speed;
+            ui.colorMode.value = settings.colorMode;
+            ui.wireCheckbox.checked = settings.showWire;
+            ui.rotateCheckbox.checked = settings.autoRotate;
+            updateLabels();
+        }
+
+        function resetSettings() {
+            Object.assign(settings, {
+                a: 10,
+                b: 10,
+                c: 10,
+                uSteps: 120,
+                vSteps: 120,
+                colorMode: "gradient",
+                showWire: true,
+                autoRotate: true,
+                speed: 0.30
+            });
+
+            updateControlsFromSettings();
+        }
+
+        function pointAt(u, v) {
+            const x = Math.sin(u) * settings.a * Math.cos(v);
+            const y = Math.sin(v) + settings.b * Math.cos(u) * Math.cos(v);
+            const z = Math.cos(v) + settings.c * Math.sin(v) * Math.sin(u);
+
+            return { x, y, z };
+        }
+
+        function colorFor(p) {
+            if (settings.colorMode === "blue") {
+                return [205, 85, 95];
+            }
+
+            if (settings.colorMode === "green") {
+                return [145, 70, 92];
+            }
+
+            if (settings.colorMode === "white") {
+                return [0, 0, 95];
+            }
+
+            const normalized = map(p.z, -settings.c - 1, settings.c + 1, 245, 45, true);
+            return [normalized, 82, 96];
+        }
+
+        function windowResized() {
+            const host = document.getElementById("canvasHost");
+            resizeCanvas(host.clientWidth, host.clientHeight);
+        }
+
+        function setup() {
+            bindUi();
+
+            const host = document.getElementById("canvasHost");
+            const canvas = createCanvas(host.clientWidth, host.clientHeight, WEBGL);
+            canvas.parent("canvasHost");
+
+            colorMode(HSB, 360, 100, 100, 1);
+            angleMode(RADIANS);
+        }
+
+        function draw() {
+            background(0, 0, 0);
+            orbitControl(1.8, 1.8, 0.18);
+
+            ambientLight(0, 0, 55);
+            directionalLight(0, 0, 100, -0.3, 0.6, -1);
+            pointLight(195, 70, 80, 0, -160, 220);
+
+            const scaleFactor = Math.min(width, height) / 42;
+
+            rotateX(-0.55);
+            rotateZ(0.25);
+
+            if (settings.autoRotate) {
+                rotateY(frameCount * 0.01 * settings.speed);
+            }
+
+            scale(scaleFactor);
+            drawAxes();
+            drawSurface();
+
+            if (settings.showWire) {
+                drawWireframe();
+            }
+        }
+
+        function drawSurface() {
+            noStroke();
+
+            const uMax = TWO_PI;
+            const vMax = TWO_PI;
+            const uSteps = Math.floor(settings.uSteps);
+            const vSteps = Math.floor(settings.vSteps);
+
+            for (let i = 0; i < uSteps; i++) {
+                const u1 = map(i, 0, uSteps, 0, uMax);
+                const u2 = map(i + 1, 0, uSteps, 0, uMax);
+
+                beginShape(TRIANGLE_STRIP);
+
+                for (let j = 0; j <= vSteps; j++) {
+                    const v = map(j, 0, vSteps, 0, vMax);
+
+                    const p1 = pointAt(u1, v);
+                    const p2 = pointAt(u2, v);
+
+                    const c1 = colorFor(p1);
+                    fill(c1[0], c1[1], c1[2], 0.82);
+                    vertex(p1.x, p1.y, p1.z);
+
+                    const c2 = colorFor(p2);
+                    fill(c2[0], c2[1], c2[2], 0.82);
+                    vertex(p2.x, p2.y, p2.z);
+                }
+
+                endShape();
+            }
+        }
+
+        function drawWireframe() {
+            stroke(0, 0, 92, 0.36);
+            strokeWeight(0.035);
+            noFill();
+
+            const uSteps = Math.floor(settings.uSteps);
+            const vSteps = Math.floor(settings.vSteps);
+            const everyU = Math.max(1, Math.floor(uSteps / 42));
+            const everyV = Math.max(1, Math.floor(vSteps / 42));
+
+            for (let i = 0; i <= uSteps; i += everyU) {
+                beginShape();
+                const u = map(i, 0, uSteps, 0, TWO_PI);
+
+                for (let j = 0; j <= vSteps; j++) {
+                    const v = map(j, 0, vSteps, 0, TWO_PI);
+                    const p = pointAt(u, v);
+                    vertex(p.x, p.y, p.z);
+                }
+
+                endShape();
+            }
+
+            for (let j = 0; j <= vSteps; j += everyV) {
+                beginShape();
+                const v = map(j, 0, vSteps, 0, TWO_PI);
+
+                for (let i = 0; i <= uSteps; i++) {
+                    const u = map(i, 0, uSteps, 0, TWO_PI);
+                    const p = pointAt(u, v);
+                    vertex(p.x, p.y, p.z);
+                }
+
+                endShape();
+            }
+        }
+
+        function drawAxes() {
+            const len = 16;
+
+            strokeWeight(0.035);
+            stroke(0, 0, 100, 0.48);
+
+            line(-len, 0, 0, len, 0, 0);
+            line(0, -len, 0, 0, len, 0);
+            line(0, 0, -len, 0, 0, len);
+
+            drawTicks(len);
+        }
+
+        function drawTicks(len) {
+            strokeWeight(0.025);
+            stroke(0, 0, 80, 0.35);
+
+            for (let n = -15; n <= 15; n += 5) {
+                line(n, -0.18, 0, n, 0.18, 0);
+                line(-0.18, n, 0, 0.18, n, 0);
+                line(0, -0.18, n, 0, 0.18, n);
+            }
+        }
+    </script>
+</body>
+</html>
